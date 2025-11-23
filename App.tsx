@@ -1,52 +1,115 @@
+
 import React, { useState, useEffect } from 'react';
 import Sidebar from './components/Sidebar';
-import ChatInterface from './components/ChatInterface';
-import StoryMode from './components/StoryMode';
+import UnifiedWorkspace from './components/UnifiedWorkspace';
 import VisualizerMode from './components/VisualizerMode';
 import MemoryMode from './components/MemoryMode';
-import { ViewMode, FileContext } from './types';
+import SettingsModal from './components/SettingsModal';
+import { ViewMode, FileContext, Message, OmniBackup } from './types';
+import { hasApiKey } from './services/aiService';
 
 const App: React.FC = () => {
-  const [currentMode, setCurrentMode] = useState<ViewMode>('chat');
+  const [currentMode, setCurrentMode] = useState<ViewMode>('unified_core');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [keyCheckTrigger, setKeyCheckTrigger] = useState(0); 
 
-  // Persistent File Storage
+  // --- Centralized State for Persistence & Portability ---
+  
+  // Files
   const [files, setFiles] = useState<FileContext[]>(() => {
     try {
-      const savedFiles = localStorage.getItem('omni_files');
-      return savedFiles ? JSON.parse(savedFiles) : [];
-    } catch (error) {
-      console.error("Failed to load files from storage", error);
-      return [];
-    }
+      const saved = localStorage.getItem('omni_files');
+      return saved ? JSON.parse(saved) : [];
+    } catch { return []; }
   });
 
-  useEffect(() => {
+  // Chat History (Unified)
+  const [messages, setMessages] = useState<Message[]>(() => {
     try {
-      localStorage.setItem('omni_files', JSON.stringify(files));
-    } catch (error) {
-      console.error("Storage quota exceeded or error saving files", error);
-      // Optional: Alert user if storage is full
-    }
+      const saved = localStorage.getItem('omni_chat_messages');
+      return saved ? JSON.parse(saved) : [];
+    } catch { return []; }
+  });
+
+  // Editor Content (Unified)
+  const [editorContent, setEditorContent] = useState(() => {
+    return localStorage.getItem('omni_story_content') || '';
+  });
+
+  // --- Persistence Effects ---
+  useEffect(() => {
+    localStorage.setItem('omni_files', JSON.stringify(files));
   }, [files]);
+
+  useEffect(() => {
+    localStorage.setItem('omni_chat_messages', JSON.stringify(messages));
+  }, [messages]);
+
+  useEffect(() => {
+    localStorage.setItem('omni_story_content', editorContent);
+  }, [editorContent]);
+
+  // --- Initialization Check ---
+  useEffect(() => {
+    if (!hasApiKey()) {
+      setShowSettingsModal(true);
+    }
+  }, [keyCheckTrigger]);
+
+  const handleKeySaved = () => {
+    setKeyCheckTrigger(prev => prev + 1);
+  };
+
+  const handleRestoreBackup = (backup: OmniBackup) => {
+    if (backup.chatHistory) setMessages(backup.chatHistory);
+    if (backup.storyContent !== undefined) setEditorContent(backup.storyContent);
+    if (backup.files) setFiles(backup.files);
+  };
 
   const renderContent = () => {
     switch (currentMode) {
-      case 'chat':
-        return <ChatInterface files={files} />;
-      case 'writer':
-        return <StoryMode files={files} />;
+      case 'unified_core':
+        return (
+          <UnifiedWorkspace 
+            files={files} 
+            editorContent={editorContent} 
+            setEditorContent={setEditorContent}
+            messages={messages}
+            setMessages={setMessages}
+          />
+        );
       case 'visualizer':
         return <VisualizerMode />;
       case 'memory':
         return <MemoryMode files={files} setFiles={setFiles} />;
       default:
-        return <ChatInterface files={files} />;
+        return (
+          <UnifiedWorkspace 
+            files={files} 
+            editorContent={editorContent} 
+            setEditorContent={setEditorContent}
+            messages={messages}
+            setMessages={setMessages}
+          />
+        );
     }
   };
 
   return (
     <div className="flex h-screen bg-[#0f0c29] text-white overflow-hidden flex-row-reverse" dir="rtl">
+      {/* Settings & Backup Modal */}
+      {showSettingsModal && (
+        <SettingsModal 
+          onClose={() => setShowSettingsModal(false)} 
+          onSaveKey={handleKeySaved}
+          chatHistory={messages}
+          storyContent={editorContent}
+          files={files}
+          onRestore={handleRestoreBackup}
+        />
+      )}
+
       {/* Mobile Menu Overlay */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 bg-black/80 z-40 md:hidden" onClick={() => setMobileMenuOpen(false)} />
@@ -63,6 +126,7 @@ const App: React.FC = () => {
             setMobileMenuOpen(false);
           }} 
           fileCount={files.length}
+          onOpenSettings={() => setShowSettingsModal(true)}
         />
       </div>
 

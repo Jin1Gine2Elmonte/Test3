@@ -1,3 +1,4 @@
+
 import React, { useRef, useState } from 'react';
 import { FileContext } from '../types';
 
@@ -9,9 +10,8 @@ interface MemoryModeProps {
 const MemoryMode: React.FC<MemoryModeProps> = ({ files, setFiles }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [previewFile, setPreviewFile] = useState<FileContext | null>(null);
 
-  // Simplified simulation of text extraction. 
-  // In a real app, this would use pdf.js or similar.
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const uploadedFiles = e.target.files;
     if (!uploadedFiles) return;
@@ -42,7 +42,7 @@ const MemoryMode: React.FC<MemoryModeProps> = ({ files, setFiles }) => {
       const reader = new FileReader();
       reader.onload = (event) => resolve((event.target?.result as string) || "");
       reader.onerror = (error) => reject(error);
-      reader.readAsText(file); // For demo, assuming text based files.
+      reader.readAsText(file); 
     });
   };
 
@@ -51,87 +51,96 @@ const MemoryMode: React.FC<MemoryModeProps> = ({ files, setFiles }) => {
   };
 
   return (
-    <div className="h-full bg-[#131129] p-8 overflow-y-auto">
-      <div className="max-w-5xl mx-auto">
-        <div className="flex flex-col md:flex-row items-center justify-between mb-10 gap-4">
+    <div className="h-full bg-[#131129] p-8 overflow-y-auto font-sans">
+      <div className="max-w-6xl mx-auto">
+        <div className="flex flex-col md:flex-row items-end justify-between mb-12 gap-6 pb-6 border-b border-white/5">
            <div>
-             <h2 className="text-3xl font-bold text-white mb-2 flex items-center gap-3">
-               <i className="fa-solid fa-hard-drive text-omni-accent"></i> بنك الذاكرة الخارجي
+             <h2 className="text-4xl font-black text-white mb-3 flex items-center gap-4">
+               <i className="fa-solid fa-server text-omni-accent"></i> 
+               <span className="bg-clip-text text-transparent bg-gradient-to-r from-white to-gray-500">الذاكرة المركزية</span>
              </h2>
-             <p className="text-gray-400">ارفع المستندات والملفات لتغذية "العقل المركزي" بالمعلومات (يدعم النصوص والأكواد).</p>
+             <p className="text-gray-400 max-w-2xl">المستودع الرقمي للملفات والسياق. يتم تغذية "العقل الخارق" بجميع البيانات الموجودة هنا.</p>
            </div>
-           <div className="bg-omni-800 px-6 py-3 rounded-xl border border-omni-700 shadow-lg">
-             <span className="text-omni-accent font-black text-2xl">{files.length}</span> <span className="text-gray-300 font-medium">مصادر نشطة</span>
+           <div className="bg-omni-800/50 px-8 py-4 rounded-2xl border border-omni-accent/20 shadow-lg backdrop-blur-md">
+             <div className="text-3xl font-black text-white text-center">{files.length}</div>
+             <div className="text-[10px] text-omni-accent uppercase tracking-widest font-bold">Active Nodes</div>
            </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          
-          {/* Upload Card */}
-          <div className="md:col-span-1">
-             <div 
-               className="bg-omni-800 border-2 border-dashed border-omni-700 rounded-2xl p-6 flex flex-col items-center justify-center h-72 hover:border-omni-accent hover:bg-omni-800/80 transition cursor-pointer relative group overflow-hidden"
-               onClick={() => fileInputRef.current?.click()}
-             >
-               <div className="absolute inset-0 bg-omni-accent/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-               
-               <input 
-                 type="file" 
-                 multiple 
-                 ref={fileInputRef} 
-                 className="hidden" 
-                 onChange={handleFileUpload} 
-                 accept=".txt,.md,.json,.js,.ts,.tsx,.csv" 
-               />
-               
-               <div className="w-20 h-20 bg-omni-900 rounded-full flex items-center justify-center mb-6 group-hover:scale-110 transition shadow-xl border border-omni-700">
-                  {isProcessing ? (
-                    <i className="fa-solid fa-spinner fa-spin text-omni-accent text-3xl"></i>
-                  ) : (
-                    <i className="fa-solid fa-file-arrow-up text-omni-accent text-3xl"></i>
-                  )}
-               </div>
-               <p className="font-bold text-white text-lg">رفع الملفات</p>
-               <p className="text-xs text-center text-gray-400 mt-2 px-4">اسحب الملفات هنا أو اضغط للاختيار<br/>(txt, md, code)</p>
-             </div>
-          </div>
-
-          {/* File List */}
-          <div className="md:col-span-2 space-y-4">
-            {files.length === 0 ? (
-               <div className="h-72 flex flex-col items-center justify-center text-gray-600 border border-omni-700 rounded-2xl bg-omni-900/50">
-                  <i className="fa-solid fa-folder-open text-6xl mb-4 opacity-30"></i>
-                  <p className="text-lg">الذاكرة فارغة حالياً</p>
-                  <p className="text-sm opacity-60">أضف ملفات لتبدأ التحليل عليها</p>
-               </div>
-            ) : (
-               <div className="max-h-72 overflow-y-auto pr-2 space-y-3 custom-scrollbar">
-               {files.map(file => (
-                 <div key={file.id} className="bg-omni-800 p-4 rounded-xl border border-omni-700 flex items-center justify-between group hover:border-omni-accent/50 transition shadow-md">
-                    <div className="flex items-center gap-4">
-                       <div className="w-12 h-12 bg-omni-900 rounded-lg flex items-center justify-center text-blue-400 border border-omni-700">
-                          <i className="fa-regular fa-file-lines text-xl"></i>
-                       </div>
-                       <div>
-                          <p className="font-bold text-gray-200 truncate max-w-[200px] text-lg">{file.name}</p>
-                          <p className="text-xs text-gray-500 font-mono">{(file.size / 1024).toFixed(1)} KB • تم الاستيعاب</p>
-                       </div>
-                    </div>
-                    <button 
-                      onClick={() => removeFile(file.id)}
-                      className="text-gray-500 hover:text-red-400 w-10 h-10 rounded-full hover:bg-red-400/10 flex items-center justify-center transition"
-                      title="حذف من الذاكرة"
-                    >
-                      <i className="fa-solid fa-trash"></i>
-                    </button>
-                 </div>
-               ))}
-               </div>
-            )}
-          </div>
-
+        {/* Upload Area */}
+        <div 
+          className="group relative bg-white/5 border-2 border-dashed border-white/10 rounded-3xl p-10 flex flex-col items-center justify-center hover:bg-white/10 hover:border-omni-accent/50 transition-all cursor-pointer mb-12 overflow-hidden"
+          onClick={() => fileInputRef.current?.click()}
+        >
+           <div className="absolute inset-0 bg-gradient-to-r from-omni-accent/5 to-transparent opacity-0 group-hover:opacity-100 transition duration-500"></div>
+           <input type="file" multiple ref={fileInputRef} className="hidden" onChange={handleFileUpload} accept=".txt,.md,.json,.js,.ts,.tsx,.csv" />
+           
+           <div className="w-24 h-24 bg-black/40 rounded-full flex items-center justify-center mb-6 shadow-2xl border border-white/10 group-hover:scale-110 transition duration-300 group-hover:border-omni-accent">
+              {isProcessing ? (
+                <i className="fa-solid fa-circle-notch fa-spin text-4xl text-omni-accent"></i>
+              ) : (
+                <i className="fa-solid fa-cloud-arrow-up text-4xl text-gray-300 group-hover:text-omni-accent transition"></i>
+              )}
+           </div>
+           <h3 className="text-2xl font-bold text-white mb-2">اضغط لرفع البيانات</h3>
+           <p className="text-gray-400">txt, md, json, code files</p>
         </div>
+
+        {/* Files Grid */}
+        {files.length > 0 ? (
+           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+             {files.map(file => (
+               <div key={file.id} className="bg-[#1a1a2e] p-6 rounded-2xl border border-white/5 hover:border-omni-accent/40 hover:shadow-[0_0_30px_rgba(0,210,255,0.1)] transition-all group relative overflow-hidden">
+                  <div className="absolute top-0 right-0 w-20 h-20 bg-white/5 rounded-bl-full -mr-10 -mt-10 group-hover:bg-omni-accent/10 transition"></div>
+                  
+                  <div className="flex items-start justify-between mb-4 relative z-10">
+                     <div className="w-12 h-12 bg-black/50 rounded-xl flex items-center justify-center border border-white/10 text-omni-accent">
+                        <i className="fa-solid fa-file-code text-xl"></i>
+                     </div>
+                     <button onClick={(e) => { e.stopPropagation(); removeFile(file.id); }} className="text-gray-600 hover:text-red-400 transition">
+                        <i className="fa-solid fa-trash"></i>
+                     </button>
+                  </div>
+                  
+                  <h4 className="font-bold text-white text-lg truncate mb-1 relative z-10" dir="ltr">{file.name}</h4>
+                  <p className="text-xs text-gray-500 font-mono mb-6 relative z-10">{(file.size / 1024).toFixed(2)} KB</p>
+                  
+                  <button 
+                    onClick={() => setPreviewFile(file)}
+                    className="w-full py-3 rounded-xl bg-white/5 hover:bg-omni-accent hover:text-omni-900 text-gray-300 text-sm font-bold transition-colors flex items-center justify-center gap-2 relative z-10"
+                  >
+                    <i className="fa-solid fa-eye"></i> معاينة المحتوى
+                  </button>
+               </div>
+             ))}
+           </div>
+        ) : (
+          <div className="text-center py-12 opacity-30">
+            <i className="fa-solid fa-box-open text-6xl mb-4"></i>
+            <p>لا توجد ملفات في الذاكرة</p>
+          </div>
+        )}
       </div>
+
+      {/* Preview Modal */}
+      {previewFile && (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/90 backdrop-blur-sm p-4" onClick={() => setPreviewFile(null)}>
+           <div className="bg-[#0f0c29] border border-white/10 rounded-3xl w-full max-w-4xl h-[80vh] flex flex-col shadow-2xl relative overflow-hidden" onClick={e => e.stopPropagation()}>
+              <div className="p-6 border-b border-white/10 flex justify-between items-center bg-white/5">
+                 <div className="flex items-center gap-3">
+                    <i className="fa-regular fa-file-lines text-omni-accent"></i>
+                    <h3 className="font-bold text-white text-lg truncate max-w-md" dir="ltr">{previewFile.name}</h3>
+                 </div>
+                 <button onClick={() => setPreviewFile(null)} className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center hover:bg-red-500 hover:text-white transition">
+                   <i className="fa-solid fa-times"></i>
+                 </button>
+              </div>
+              <div className="flex-1 overflow-y-auto p-8 bg-[#05050a]">
+                 <pre className="text-gray-300 font-mono text-sm whitespace-pre-wrap leading-7" dir="ltr">{previewFile.content}</pre>
+              </div>
+           </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -1,3 +1,4 @@
+
 export enum ModelType {
   REASONING = 'gemini-3-pro-preview',
   CREATIVE = 'gemini-3-pro-preview',
@@ -29,4 +30,12 @@ export interface AppState {
   generatedImages: string[];
 }
 
-export type ViewMode = 'chat' | 'writer' | 'visualizer' | 'memory';
+export interface OmniBackup {
+  version: number;
+  timestamp: number;
+  chatHistory: Message[];
+  storyContent: string;
+  files: FileContext[];
+}
+
+export type ViewMode = 'unified_core' | 'visualizer' | 'memory';
